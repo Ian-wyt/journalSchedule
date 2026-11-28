@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-pages/
+.wrangler/
+.superpowers/
+.local/
+schedule.md
+itinerary.json
+.dev.vars*
+.env*
+*.pem
+*.log
+playwright-report/
+test-results/
