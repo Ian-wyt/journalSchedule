@@ -3,19 +3,23 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f8f5ed">
+    <meta name="theme-color" content="#f7f3ec">
     <meta name="description" content="東京旅行手帳。旅伴可登入查看每日行程與航班摘要。">
     <title>東京旅行手帳</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&amp;display=swap">
     <style>
       :root {
         color-scheme: light;
-        --paper: #f8f5ed;
-        --oat: #eee6d7;
-        --ink: #322924;
+        --paper: #f7f3ec;
+        --surface: #fffcf7;
+        --oat: #efe6d9;
+        --ink: #302721;
         --muted: #65584e;
         --blue: #304b57;
         --line: #d8cdbd;
-        --serif: 'Iowan Old Style', 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', PMingLiU, Georgia, serif;
+        --serif: 'Noto Serif TC', 'Noto Serif CJK TC', 'Iowan Old Style', 'Songti TC', PMingLiU, Georgia, serif;
         font-family: 'Noto Sans TC', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
         color: var(--ink);
         background: var(--paper);
@@ -24,8 +28,8 @@
 
       *, *::before, *::after { box-sizing: border-box; }
       body, h1, p { margin: 0; }
-      .shell { width: min(100% - 2 * clamp(1rem, 4vw, 3rem), 75rem); margin-inline: auto; }
-      header { border-bottom: 1px solid var(--line); }
+      .shell { width: min(100% - 2 * clamp(1rem, 4vw, 3rem), 69rem); margin-inline: auto; }
+      header { border-bottom: 1px solid var(--line); background: #fbf8f2; }
 
       .masthead {
         display: flex;
@@ -36,11 +40,34 @@
         letter-spacing: .075em;
       }
 
-      .seal { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid #a99a88; border-radius: 2px; }
+      .seal { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid var(--line); border-radius: .625rem; background: var(--oat); }
       main { padding-block: clamp(1.25rem, 6vw, 5rem) 3rem; }
-      .cover { display: grid; border: 1px solid var(--line); background: var(--oat); }
-      .cover-photo { position: relative; aspect-ratio: 1.58; overflow: hidden; background: #283a5a; }
-      .cover-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 52%; }
+      .cover {
+        display: grid;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: clamp(1.125rem, 3vw, 1.875rem);
+        background: var(--surface);
+        box-shadow: 0 .65rem 2rem rgb(67 48 30 / 5%);
+      }
+      .cover-art { position: relative; min-height: 7.5rem; overflow: hidden; background: linear-gradient(135deg, #f2e8dc, #e5e9e5 88%); }
+      .cover-art::before, .cover-art::after { position: absolute; content: ''; }
+      .cover-art::before {
+        inset: 8% 4% 0 6%;
+        background: repeating-linear-gradient(115deg, transparent 0 .75rem, rgb(105 95 75 / 15%) .75rem calc(.75rem + 1px));
+        mask-image: radial-gradient(ellipse, #000 13%, transparent 73%);
+        transform: rotate(-11deg) scale(1.2);
+      }
+      .cover-art::after {
+        width: min(39%, 12rem);
+        aspect-ratio: 1;
+        inset: 50% auto auto 54%;
+        transform: translate(-50%, -50%);
+        border: 1px solid rgb(170 141 111 / 40%);
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 27%, #faf0db, #dfc4a8 92%);
+        box-shadow: 0 0 0 .65rem rgb(255 252 247 / 54%), 0 0 0 .7rem rgb(170 141 111 / 22%), 0 0 0 1.6rem rgb(255 252 247 / 39%);
+      }
 
       .cover-content {
         display: grid;
@@ -52,7 +79,7 @@
 
       .destination { display: flex; align-items: center; gap: .625rem; color: var(--blue); font-size: .875rem; font-weight: 600; letter-spacing: .14em; }
       .destination::before { width: 1.5rem; border-top: 1px solid currentColor; content: ''; }
-      h1 { margin-top: .75rem; font: 500 clamp(2.5rem, 7vw, 5.25rem)/1.07 var(--serif); letter-spacing: .045em; }
+      h1 { margin-top: .75rem; font: 500 clamp(2.125rem, 6.5vw, 4.875rem)/1.16 var(--serif); letter-spacing: .045em; }
 
       .intro {
         margin-top: clamp(1rem, 3vw, 1.75rem);
@@ -70,7 +97,7 @@
         gap: 1.125rem;
         margin-top: 1.25rem;
         padding: .625rem .9375rem;
-        border-radius: 3px;
+        border-radius: .75rem;
         background: var(--blue);
         color: #fcfaf4;
         font-size: .875rem;
@@ -84,8 +111,7 @@
 
       @media (min-width: 42rem) {
         .masthead { min-height: 4.375rem; }
-        .cover { min-height: clamp(28rem, 44vw, 36rem); grid-template-columns: 1.25fr 1fr; }
-        .cover-photo { aspect-ratio: auto; }
+        .cover { min-height: clamp(28rem, 40vw, 32rem); grid-template-columns: 1fr 1fr; }
       }
     </style>
   </head>
@@ -95,13 +121,11 @@
     </header>
     <main class="shell">
       <section class="cover" aria-labelledby="cover-title">
-        <div class="cover-photo">
-          <img src="./images/tokyo.webp" alt="" width="1600" height="1040" fetchpriority="high">
-        </div>
+        <div class="cover-art" aria-hidden="true"></div>
         <div class="cover-content">
           <p class="destination">日本・東京</p>
           <h1 id="cover-title">東京<br>旅行手帳</h1>
-          <p class="intro">旅伴登入後可查看每日行程與航班摘要。</p>
+          <p class="intro">旅伴登入後可查看每日行程、東京氣象與航班。</p>
           <a class="entry" href="__TRIP_APP_URL__">前往登入 <span aria-hidden="true">→</span></a>
         </div>
       </section>

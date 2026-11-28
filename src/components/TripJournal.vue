@@ -1,11 +1,12 @@
 <script setup>
-import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { CalendarDays, Plus } from 'lucide-vue-next'
-import { getTrip } from '../api.mjs'
+import { getTrip, getWeather } from '../api.mjs'
 import { formatDate, formatTripDates, formatWeekday, tripDates } from '../trip.mjs'
 import { useTripEditor } from '../useTripEditor.js'
 import DateNavigation from './DateNavigation.vue'
 import DayTimeline from './DayTimeline.vue'
+import DayWeather from './DayWeather.vue'
 import FlightSummary from './FlightSummary.vue'
 import TripEditor from './TripEditor.vue'
 
@@ -17,6 +18,12 @@ const loadError = ref('')
 const loading = ref(false)
 const notice = ref('')
 const dayHeading = ref(null)
+const weather = shallowRef(null)
+const weatherPending = ref(false)
+const weatherFailed = ref(false)
+const weatherRefreshMs = 30 * 60_000
+let weatherCheckedAt = -Infinity
+let weatherTimer
 let active = true
 
 const trip = computed(() => snapshot.value?.trip)
@@ -70,17 +77,50 @@ async function load() {
   }
 }
 
-onMounted(load)
-onScopeDispose(() => { active = false })
+async function loadWeather() {
+  if (weatherPending.value) return
+  weatherCheckedAt = Date.now()
+  weatherPending.value = true
+  weatherFailed.value = false
+  try {
+    const result = await getWeather()
+    if (!active) return
+    weather.value = result
+  } catch (error) {
+    if (!active) return
+    if (error.status === 401) emit('expired')
+    else weatherFailed.value = true
+  } finally {
+    if (active) weatherPending.value = false
+  }
+}
+
+function refreshWeatherIfDue() {
+  if (selectedDate.value && Date.now() - weatherCheckedAt >= weatherRefreshMs) void loadWeather()
+}
+
+function refreshVisibleWeather() {
+  if (document.visibilityState === 'visible') refreshWeatherIfDue()
+}
+
+watch(selectedDate, refreshWeatherIfDue)
+onMounted(() => {
+  void load()
+  weatherTimer = window.setInterval(refreshVisibleWeather, 60_000)
+  document.addEventListener('visibilitychange', refreshVisibleWeather)
+})
+onScopeDispose(() => {
+  active = false
+  window.clearInterval(weatherTimer)
+  document.removeEventListener('visibilitychange', refreshVisibleWeather)
+})
 </script>
 
 <template>
   <main id="main-content" class="shell journal-shell" tabindex="-1">
     <template v-if="trip">
       <section class="journal-hero" aria-labelledby="trip-title">
-        <div class="hero-cover">
-          <img src="/images/tokyo.webp" alt="" width="1600" height="1040" fetchpriority="high">
-        </div>
+        <div class="cover-art" aria-hidden="true"></div>
         <div class="hero-copy">
           <p class="eyebrow hero-eyebrow"><span></span> 日本・東京</p>
           <h1 id="trip-title"><template v-if="trip.title === '東京旅行手帳'"><span>東京</span><wbr><span>旅行手帳</span></template><template v-else>{{ trip.title }}</template></h1>
@@ -110,6 +150,7 @@ onScopeDispose(() => { active = false })
                 新增項目
               </button>
             </div>
+            <DayWeather :date="selectedDate" :weather="weather" :pending="weatherPending" :failed="weatherFailed" @retry="loadWeather" />
             <div role="status" class="save-status">
               <p v-if="notice">{{ notice }}</p>
             </div>

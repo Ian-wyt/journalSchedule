@@ -1,28 +1,35 @@
-.journal-shell { padding-block: clamp(1.25rem, 4vw, 3rem) clamp(2rem, 6vw, 5rem); }
+.journal-shell { padding-block: clamp(1.25rem, 4vw, 2.6rem) clamp(2rem, 6vw, 5rem); }
 
 .journal-hero {
+  position: relative;
   display: grid;
+  isolation: isolate;
   border: 1px solid var(--line);
-  border-radius: .375rem;
-  background: var(--oat);
+  border-radius: var(--radius-card);
+  background: linear-gradient(110deg, var(--surface) 22%, var(--oat));
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
-.hero-cover { aspect-ratio: 1.7; }
+.journal-hero .cover-art {
+  z-index: -1;
+  inset-inline-start: 42%;
+  mask-image: linear-gradient(to right, transparent, #000 46%);
+}
 
 .hero-copy {
   display: grid;
   align-content: center;
   justify-items: start;
   min-width: 0;
-  padding: clamp(1.25rem, 4vw, 3.75rem);
+  padding: clamp(1.55rem, 5vw, 4rem);
 }
 
 .hero-eyebrow span { width: 1.5rem; border-top: 1px solid currentColor; }
 
 .hero-copy h1 {
   margin-top: .75rem;
-  font: 500 clamp(2.125rem, 5.3vw, 4.625rem)/1.12 var(--serif);
+  font: 500 clamp(1.85rem, 5.15vw, 4.3rem)/1.23 var(--serif);
   letter-spacing: .035em;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -34,9 +41,11 @@
   display: flex;
   align-items: flex-start;
   gap: .625rem;
-  margin-top: clamp(1rem, 3vw, 2rem);
-  padding-top: .875rem;
-  border-top: 1px solid var(--line-strong);
+  margin-top: clamp(.875rem, 3vw, 1.45rem);
+  padding: .51rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 99rem;
+  background: rgb(255 252 247 / 67%);
   color: var(--muted);
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
@@ -44,7 +53,7 @@
 
 .hero-dates svg { flex-shrink: 0; margin-top: .15rem; }
 
-.itinerary { margin-top: clamp(2rem, 5vw, 4.25rem); }
+.itinerary { margin-top: clamp(1.6rem, 4vw, 3rem); }
 .itinerary, .flight-summary { scroll-margin-top: 1rem; }
 
 .itinerary-heading {
@@ -57,14 +66,17 @@
 }
 
 .itinerary-heading h2 { font: 500 clamp(1.75rem, 3vw, 2.375rem)/1.15 var(--serif); letter-spacing: .04em; }
-.itinerary-length { color: var(--muted); font-size: .8125rem; }
+.itinerary-length { color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 
 .date-navigation {
   display: flex;
   align-items: center;
   gap: .25rem;
   margin-bottom: 1.25rem;
-  border-block: 1px solid var(--line);
+  padding: .25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inset);
+  background: var(--surface);
 }
 
 .date-strip {
@@ -89,7 +101,7 @@
   gap: .125rem;
   padding: .375rem .625rem;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: .65rem;
   background: transparent;
   color: var(--muted);
   font-size: .75rem;
@@ -104,7 +116,13 @@
 .date-controls { display: flex; align-items: center; padding-inline-start: .125rem; border-inline-start: 1px solid var(--line); }
 
 .journal-columns { display: grid; align-items: start; gap: 1.25rem; }
-.day-panel { min-width: 0; border: 1px solid var(--line); background: var(--surface); }
+.day-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
 
 .day-heading {
   display: flex;
@@ -113,12 +131,43 @@
   justify-content: space-between;
   gap: .75rem 1rem;
   padding: clamp(.875rem, 3vw, 1.75rem);
-  border-bottom: 1px solid var(--line);
 }
 
 .day-weekday { margin-bottom: .125rem; color: var(--blue-ink); font-size: .8125rem; letter-spacing: .08em; }
 .day-heading h3 { font: 500 clamp(1.5rem, 4vw, 2.125rem)/1.2 var(--serif); }
 .add-button { color: var(--blue-ink); }
+.day-weather {
+  position: relative;
+  display: grid;
+  gap: .5rem;
+  justify-items: start;
+  margin: 0 clamp(.875rem, 3vw, 1.75rem) .5rem;
+  padding: clamp(.7rem, 2vw, 1rem);
+  border: 1px solid var(--blue-line);
+  border-radius: var(--radius-inset);
+  background: linear-gradient(110deg, #ecf0ef, #f3f4ee);
+  color: var(--blue-dark);
+}
+
+.weather-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.25rem; width: 100%; }
+.weather-overview { display: flex; align-items: center; gap: .65rem; }
+.weather-icon {
+  display: grid;
+  flex: none;
+  inline-size: 2.625rem;
+  block-size: 2.625rem;
+  place-items: center;
+  border: 1px solid var(--blue-line);
+  border-radius: 50%;
+  background: rgb(255 252 247 / 73%);
+}
+.weather-overview h4 { font: 650 .875rem/1.4 var(--serif); }
+.weather-overview p { margin-top: .125rem; color: var(--blue-ink); font-size: .8125rem; }
+.weather-metrics { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: space-between; gap: .45rem .75rem; margin: 0; }
+.weather-metrics dt { color: var(--blue-ink); font-size: .6875rem; }
+.weather-metrics dd { margin: .1rem 0 0; font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.weather-source { justify-self: end; font-size: .6875rem; color: var(--muted); text-underline-offset: .2em; }
+.weather-retry { min-height: 2.25rem; background: var(--surface); }
 .day-empty, .save-status p { padding: 1rem clamp(.875rem, 3vw, 1.75rem); color: var(--muted); font-size: .9375rem; }
 .day-empty { min-height: 6rem; }
 .save-status p { padding-block: .5rem; background: var(--blue); color: var(--blue-dark); }
@@ -200,7 +249,7 @@
   margin-top: .625rem;
   padding: .125rem .5rem;
   border: 1px solid var(--blue-line);
-  border-radius: 2px;
+  border-radius: .625rem;
   background: var(--blue);
   color: var(--blue-ink);
   font-size: .75rem;
@@ -212,7 +261,9 @@
   min-width: 0;
   padding: clamp(.875rem, 2.5vw, 1.5rem);
   border: 1px solid var(--blue-line);
-  background: var(--blue);
+  border-radius: var(--radius-card);
+  background: linear-gradient(153deg, #edf1f1, #e4ebee);
+  box-shadow: var(--shadow-card);
   color: var(--blue-dark);
 }
 
@@ -245,6 +296,7 @@
   margin-top: .75rem;
   padding: .625rem .75rem .75rem;
   border: 1px solid var(--blue-line);
+  border-radius: var(--radius-inset);
   background: var(--blue);
   color: var(--blue-dark);
 }
@@ -253,8 +305,8 @@
 .timeline-flight .flight-route { margin-top: .5rem; }
 
 @media (min-width: 42rem) {
-  .journal-hero { grid-template-columns: 1.22fr 1fr; min-height: clamp(20rem, 31vw, 25rem); }
-  .hero-cover { aspect-ratio: auto; }
+  .journal-hero { min-height: clamp(13.5rem, 23vw, 19rem); }
+  .weather-metrics { flex: 0 1 auto; gap: min(2vw, 1.75rem); }
   .date-navigation { gap: .75rem; margin-bottom: 1.5rem; }
   .date-strip { gap: .625rem; }
   .date-button { min-width: 6rem; padding-inline: .8125rem; }

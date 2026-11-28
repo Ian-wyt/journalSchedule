@@ -16,8 +16,8 @@ function submit() {
 <template>
   <main id="main-content" class="shell login-shell" tabindex="-1">
     <div class="login-spread">
-      <div class="login-cover">
-        <img src="/images/tokyo.webp" alt="" width="1600" height="1040" fetchpriority="high">
+      <div class="login-cover" aria-hidden="true">
+        <div class="cover-art"></div>
       </div>
       <div class="login-panel">
         <div class="login-content">

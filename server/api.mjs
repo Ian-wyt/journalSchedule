@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { applyOperation, validateTrip } from '../shared/trip.mjs';
 import { createAuth } from './auth.mjs';
+import { createTokyoWeather } from './weather.mjs';
 
 const maxBodyBytes = 64 * 1024;
 const routes = new Map([
@@ -9,6 +10,7 @@ const routes = new Map([
   ['/api/login', ['POST']],
   ['/api/logout', ['POST']],
   ['/api/trip', ['GET', 'PATCH']],
+  ['/api/weather', ['GET']],
 ]);
 
 export class HttpError extends Error {
@@ -136,7 +138,7 @@ function changeTrip(current, expectedVersion, operation) {
   return validateTrip(nextTrip);
 }
 
-export function createApi({ store, accountsJson, sessionSecret, rateLimit, secureCookies = true }) {
+export function createApi({ store, accountsJson, sessionSecret, rateLimit, secureCookies = true, getWeather = createTokyoWeather() }) {
   const auth = createAuth({ accountsJson, sessionSecret, secureCookies });
   const allowLogin = createLoginLimiter(rateLimit);
 
@@ -173,6 +175,13 @@ export function createApi({ store, accountsJson, sessionSecret, rateLimit, secur
       const user = auth.readSession(request.headers.get('cookie'));
       if (path === '/api/session') return json({ user });
       if (!user) throw new HttpError(401, 'unauthenticated', 'Sign in to access the trip.');
+      if (path === '/api/weather') {
+        try {
+          return json(await getWeather());
+        } catch {
+          throw new HttpError(502, 'weather_unavailable', 'Tokyo weather is temporarily unavailable.');
+        }
+      }
       if (request.method === 'GET') return json(await accessStore(() => store.read()));
       if (user.role !== 'owner') throw new HttpError(403, 'forbidden', 'Only the owner can edit the trip.');
 

@@ -90,6 +90,24 @@ test('anonymous session is empty and direct trip reads never reach storage', asy
   assert.deepEqual(calls, { read: 0, save: 0 });
 });
 
+test('東京天氣只對已登入旅伴提供，且不需要讀取行程檔', async () => {
+  const expected = { today: '2026-05-02', days: [{ date: '2026-05-02', code: 0, high: 22, low: 13, rainChance: 0 }] };
+  let forecastCalls = 0;
+  const { api, calls } = fixture({ getWeather: async () => { forecastCalls++; return expected; } });
+  await bodyAt(await request(api, '/api/weather'), 401);
+  assert.equal(forecastCalls, 0);
+  assert.deepEqual(await bodyAt(await request(api, '/api/weather', { cookie: viewerCookie }), 200), expected);
+  assert.equal(forecastCalls, 1);
+  assert.equal(calls.read, 0);
+});
+
+test('天氣供應商失敗時回覆可重試的錯誤，行程仍可讀取', async () => {
+  const { api } = fixture({ getWeather: async () => { throw new Error('upstream unavailable'); } });
+  const unavailable = await bodyAt(await request(api, '/api/weather', { cookie: viewerCookie }), 502);
+  assert.equal(unavailable.code, 'weather_unavailable');
+  await bodyAt(await request(api, '/api/trip', { cookie: viewerCookie }), 200);
+});
+
 test('a viewer can sign in and read, while every write is rejected, and logout clears the cookie', async () => {
   const { api, calls } = fixture();
   const response = await request(api, '/api/login', {

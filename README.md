@@ -1,6 +1,6 @@
 # 東京旅行手帳
 
-用 Vue 3 查看東京行程與航班。旅伴用預先配置的帳號登入，擁有者可管理一般日程。航班在每日行程和摘要中均為唯讀。
+用 Vue 3 查看東京行程、每日天氣與航班。旅伴用預先配置的帳號登入，擁有者可管理一般日程。航班在每日行程和摘要中均為唯讀。
 
 ## 本機預覽
 
@@ -48,4 +48,4 @@ npm run deploy:dry-run
 
 公開測試只使用虛構行程。私人行程的每次儲存會在資料儲存庫留下 JSON 版本，可由擁有者查看或還原。
 
-照片來自 mos design 的淺草街景。 [照片來源](https://unsplash.com/photos/a-night-scene-of-a-street-with-a-pagoda-in-the-background-QzqgMgfVxmE) · [Unsplash 授權](https://unsplash.com/license)
+東京氣象由後端向 Open-Meteo 查詢，使用東京當地日期。預報最遠涵蓋 16 天，超出範圍時會顯示「預報尚未發布」。 [Open-Meteo 預報文件](https://open-meteo.com/en/docs)

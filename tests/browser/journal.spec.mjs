@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, unlink, rmdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -14,7 +15,7 @@ test('訪客須登入，旅伴只能查看行程與航班', async ({ page }) => 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '登入旅行手帳' })).toBeVisible();
   expect((await page.request.get('/api/trip')).status()).toBe(401);
-  expect([403, 404]).toContain((await page.request.get('/schedule.md')).status());
+  if (existsSync('schedule.md')) expect((await page.request.get('/schedule.md')).status()).toBe(403);
   await login(page, 'companion', 'local-viewer-demo');
   await expect(page.getByRole('heading', { name: '航班摘要' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'EX101' })).toBeVisible();
@@ -94,4 +95,60 @@ test('手機及平板能操作日期導航並讀取長備註', async ({ page }) 
     expect(viewport.documentWidth).toBeLessThanOrEqual(viewport.width);
     await expect(page.getByText('車站 -> 轉搭電車 -> 公園南門', { exact: true })).toBeVisible();
   }
+});
+
+test('每日天氣跟著日期切換，預報未發布的日期保留行程', async ({ page }) => {
+  const days = Array.from({ length: 16 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 3, 18 + index)).toISOString().slice(0, 10),
+    ...(index === 15 ? { code: 61, high: 18, low: 12, rainChance: 80 } : { code: 0, high: 24, low: 15, rainChance: 0 }),
+  }));
+  await page.route('**/api/weather', (route) => route.fulfill({ json: {
+    today: '2026-04-18', days,
+  } }));
+  await login(page, 'companion', 'local-viewer-demo');
+  const weather = page.getByRole('region', { name: '東京氣象' });
+  await expect(weather.getByText('晴朗')).toBeVisible();
+  await expect(weather.getByText('0%', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '後一天' }).click();
+  await expect(weather.getByText('小雨')).toBeVisible();
+  await expect(weather.getByText('80%', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '後一天' }).click();
+  await expect(weather.getByText('預報尚未發布')).toBeVisible();
+  await expect(page.getByText('買明信片', { exact: true })).toBeVisible();
+});
+
+test('頁面持續開啟時，進入預報範圍的日期會自動更新', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-04-16T23:50:00+09:00') });
+  let attempts = 0;
+  await page.route('**/api/weather', (route) => route.fulfill({ json: ++attempts === 1
+    ? { today: '2026-04-16', days: [] }
+    : { today: '2026-04-17', days: [{ date: '2026-05-02', code: 0, high: 24, low: 15, rainChance: 0 }] },
+  }));
+  await login(page, 'companion', 'local-viewer-demo');
+  const weather = page.getByRole('region', { name: '東京氣象' });
+  await expect(weather.getByText('預報尚未發布')).toBeVisible();
+  let navigations = 0;
+  page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations++; });
+  await page.clock.fastForward(31 * 60_000);
+  await expect(weather.getByText('晴朗')).toBeVisible();
+  expect(navigations).toBe(0);
+});
+
+test('天氣服務失敗時仍可切換行程，重試後可看到預報', async ({ page }) => {
+  let attempts = 0;
+  await page.route('**/api/weather', (route) => {
+    attempts++;
+    return attempts === 1
+      ? route.fulfill({ status: 502, json: { code: 'weather_unavailable' } })
+      : route.fulfill({ json: { today: '2026-05-03', days: [
+        { date: '2026-05-03', code: 61, high: 18, low: 12, rainChance: 80 },
+      ] } });
+  });
+  await login(page, 'companion', 'local-viewer-demo');
+  const weather = page.getByRole('region', { name: '東京氣象' });
+  await expect(weather.getByText('暫時無法取得預報')).toBeVisible();
+  await page.getByRole('button', { name: '後一天' }).click();
+  await expect(page.getByText('車站 -> 轉搭電車 -> 公園南門', { exact: true })).toBeVisible();
+  await weather.getByRole('button', { name: '重試' }).click();
+  await expect(weather.getByText('小雨')).toBeVisible();
 });

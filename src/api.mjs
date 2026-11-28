@@ -45,6 +45,12 @@ export const getSession = () => requestSession('session')
 export const logIn = (body) => requestSession('login', { method: 'POST', body })
 export const logOut = () => requestSession('logout', { method: 'POST', body: {} })
 export const getTrip = () => requestTrip()
+export async function getWeather() {
+  const data = await request('weather')
+  if (!Array.isArray(data?.days) || typeof data.today !== 'string') throw new Error('Invalid weather response')
+  return data
+}
+
 export const changeTrip = (expectedVersion, operation) => requestTrip({
   method: 'PATCH',
   body: { expectedVersion, operation },
