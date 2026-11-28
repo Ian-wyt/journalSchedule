@@ -1,0 +1,47 @@
+name: Deploy trip application
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trip-journal-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish Worker and credentials
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TRIP_ACCOUNTS: ${{ secrets.TRIP_ACCOUNTS }}
+          TRIP_SESSION_SECRET: ${{ secrets.TRIP_SESSION_SECRET }}
+          TRIP_GITHUB_APP_ID: ${{ vars.TRIP_GITHUB_APP_ID }}
+          TRIP_GITHUB_INSTALLATION_ID: ${{ vars.TRIP_GITHUB_INSTALLATION_ID }}
+          TRIP_GITHUB_PRIVATE_KEY: ${{ secrets.TRIP_GITHUB_PRIVATE_KEY }}
+          TRIP_DATA_OWNER: ${{ vars.TRIP_DATA_OWNER }}
+          TRIP_DATA_REPO: ${{ vars.TRIP_DATA_REPO }}
+        run: |
+          set -euo pipefail
+          trip_secret_dir=$(mktemp -d "$RUNNER_TEMP/trip-secrets.XXXXXX")
+          trip_secrets="$trip_secret_dir/secrets.json"
+          trap 'rm -f "$trip_secrets"; rmdir "$trip_secret_dir"' EXIT
+          node scripts/worker-secrets.mjs "$trip_secrets"
+          npx --no-install wrangler deploy --secrets-file "$trip_secrets"

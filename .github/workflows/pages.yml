@@ -1,0 +1,40 @@
+name: Publish share entrance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pages/**', 'public/images/**', 'scripts/build-pages.mjs', '.github/workflows/pages.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: trip-journal-pages
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    if: github.ref == 'refs/heads/main' && vars.TRIP_APP_URL != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/configure-pages@v5
+      - run: npm run build:pages
+        env:
+          TRIP_APP_URL: ${{ vars.TRIP_APP_URL }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist-pages
+      - uses: actions/deploy-pages@v4
+        id: publish
