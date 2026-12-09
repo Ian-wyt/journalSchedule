@@ -29,7 +29,7 @@ const formatChance = (value) => Number.isFinite(value) ? `${Math.round(value)}%`
           <component :is="condition[1]" :size="23" :stroke-width="1.45" />
         </span>
         <div>
-          <h4 :id="titleId">{{ name }}氣象</h4>
+          <h4 :id="titleId">{{ name }}</h4>
           <p v-if="pending">正在取得預報…</p>
           <p v-else-if="failed">暫時無法取得預報</p>
           <p v-else-if="daily">{{ condition[0] }}</p>

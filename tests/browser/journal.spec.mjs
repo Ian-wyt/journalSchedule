@@ -58,7 +58,7 @@ test('每日天氣跟著日期切換，預報未發布的日期保留行程', as
     today: '2026-04-18', days,
   } }));
   await openJournal(page);
-  const weather = page.getByRole('region', { name: '東京氣象' });
+  const weather = page.getByRole('region', { name: '東京', exact: true });
   await expect(weather.getByText('晴朗')).toBeVisible();
   await expect(weather.getByText('0%', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /5月3日/ }).click();
@@ -85,9 +85,9 @@ test('指定日期顯示目的地預報，目的地讀取失敗時仍顯示東�
   await page.route('**/api/weather?location=kamakura', (route) => route.fulfill({ status: 502 }));
   await openJournal(page);
 
-  const tokyo = page.getByRole('region', { name: '東京氣象' });
-  const lake = page.getByRole('region', { name: '河口湖氣象' });
-  const kamakura = page.getByRole('region', { name: '鎌倉氣象' });
+  const tokyo = page.getByRole('region', { name: '東京', exact: true });
+  const lake = page.getByRole('region', { name: '河口湖', exact: true });
+  const kamakura = page.getByRole('region', { name: '鎌倉', exact: true });
   await expect(tokyo.getByText('晴朗')).toBeVisible();
   await expect(lake.getByText('降雪')).toBeVisible();
   await page.getByRole('button', { name: /12月17日/ }).click();
@@ -109,7 +109,7 @@ test('頁面持續開啟時，進入預報範圍的日期會自動更新', async
     : { today: '2026-04-17', days: [{ date: '2026-05-02', code: 0, high: 24, low: 15, rainChance: 0 }] },
   }));
   await openJournal(page);
-  const weather = page.getByRole('region', { name: '東京氣象' });
+  const weather = page.getByRole('region', { name: '東京', exact: true });
   await expect(weather.getByText('預報尚未發布')).toBeVisible();
   let navigations = 0;
   page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations++; });
@@ -129,7 +129,7 @@ test('天氣服務失敗時仍可切換行程，重試後可看到預報', async
       ] } });
   });
   await openJournal(page);
-  const weather = page.getByRole('region', { name: '東京氣象' });
+  const weather = page.getByRole('region', { name: '東京', exact: true });
   await expect(weather.getByText('暫時無法取得預報')).toBeVisible();
   await page.getByRole('button', { name: /5月3日/ }).click();
   await expect(page.getByText('車站 -> 轉搭電車 -> 公園南門', { exact: true })).toBeVisible();
