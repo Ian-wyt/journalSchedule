@@ -1,4 +1,4 @@
-import { isDate } from '../shared/trip.mjs';
+import { isDate } from './trip.mjs';
 
 const endpoint = 'https://api.open-meteo.com/v1/forecast';
 const timeZone = 'Asia/Tokyo';

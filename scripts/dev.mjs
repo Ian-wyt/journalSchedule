@@ -1,11 +1,8 @@
-import { randomBytes } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
-import { access, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { access, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { createApi } from '../server/api.mjs';
-import { accountFor } from './accounts.mjs';
 import { createFileStore } from './file-store.mjs';
 import { importSchedule } from './import-schedule.mjs';
 
@@ -15,28 +12,22 @@ const portIndex = argumentsList.indexOf('--port');
 const port = portIndex === -1 ? 5173 : Number(argumentsList[portIndex + 1]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('請提供有效的埠號。');
 
-let dataFile = resolve('.local/itinerary.json');
+let store;
 if (fixtureMode) {
-  dataFile = join(await mkdtemp(join(tmpdir(), 'trip-journal-preview-')), 'fixture.json');
   const fixture = await readFile('tests/fixtures/synthetic-schedule.md', 'utf8');
-  await writeFile(dataFile, JSON.stringify(importSchedule(fixture, 2026)));
+  const trip = importSchedule(fixture, 2026);
+  store = { read: async () => trip };
 } else {
+  const dataFile = resolve('.local/itinerary.json');
   try {
     await access(dataFile);
   } catch {
     throw new Error('找不到本機行程。請先執行 npm run import:schedule，或用 node scripts/dev.mjs --fixture 預覽。');
   }
+  store = createFileStore(dataFile);
 }
 
-const accounts = await Promise.all([
-  accountFor('owner', 'owner', 'local-owner-demo'),
-  accountFor('companion', 'viewer', 'local-viewer-demo'),
-]);
-const api = createApi({
-  store: createFileStore(dataFile), accountsJson: JSON.stringify(accounts),
-  sessionSecret: randomBytes(48).toString('base64url'),
-  rateLimit: async () => true, secureCookies: false,
-});
+const api = createApi({ store });
 const origin = `http://127.0.0.1:${port}`;
 const server = createHttpServer(async (request, response) => {
   if (!request.url.startsWith('/api/')) {
@@ -44,21 +35,8 @@ const server = createHttpServer(async (request, response) => {
     return;
   }
   try {
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of request) {
-      size += chunk.length;
-      if (size > 65536) {
-        response.writeHead(413).end();
-        return;
-      }
-      chunks.push(chunk);
-    }
-    const headers = Object.entries(request.headers).flatMap(([key, value]) =>
-      (Array.isArray(value) ? value : [value]).filter(Boolean).map((entry) => [key, entry]));
-    const result = await api(new Request(`${origin}${request.url}`, {
-      method: request.method, headers, body: size ? Buffer.concat(chunks) : undefined,
-    }));
+    request.resume();
+    const result = await api(new Request(`${origin}${request.url}`, { method: request.method }));
     response.writeHead(result.status, Object.fromEntries(result.headers));
     response.end(Buffer.from(await result.arrayBuffer()));
   } catch (error) {

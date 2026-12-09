@@ -1,11 +1,10 @@
 <script setup>
-import { BedDouble, Footprints, Pencil, Plane, ShoppingBag, TrainFront, Trash2, Utensils } from 'lucide-vue-next'
+import { BedDouble, Footprints, Plane, ShoppingBag, TrainFront, Utensils } from 'lucide-vue-next'
 import { directionLabels, kindLabels } from '../trip.mjs'
 import FlightRoute from './FlightRoute.vue'
 import ItemDetails from './ItemDetails.vue'
 
-defineProps({ items: { type: Array, required: true }, owner: Boolean })
-const emit = defineEmits(['edit', 'delete'])
+defineProps({ items: { type: Array, required: true } })
 
 const kindIcons = { activity: Footprints, meal: Utensils, transit: TrainFront, stay: BedDouble, shopping: ShoppingBag, flight: Plane }
 const itemTime = (item) => item.time || item.flight?.departure.time
@@ -22,19 +21,9 @@ const itemTime = (item) => item.time || item.flight?.departure.time
         <component :is="kindIcons[item.kind]" :size="17" :stroke-width="1.55" aria-hidden="true" />
       </span>
       <div class="timeline-body">
-        <div class="timeline-item-heading">
-          <div class="timeline-item-title">
-            <p class="item-kind">{{ kindLabels[item.kind] }}<template v-if="item.flight"> · {{ directionLabels[item.flight.direction] }}</template></p>
-            <h4>{{ item.title }}</h4>
-          </div>
-          <div v-if="owner && item.kind !== 'flight'" class="item-actions">
-            <button type="button" class="icon-button" :aria-label="`編輯 ${item.title}`" @click="emit('edit', item)">
-              <Pencil :size="16" :stroke-width="1.65" aria-hidden="true" />
-            </button>
-            <button type="button" class="icon-button delete-icon" :aria-label="`刪除 ${item.title}`" @click="emit('delete', item)">
-              <Trash2 :size="16" :stroke-width="1.65" aria-hidden="true" />
-            </button>
-          </div>
+        <div class="timeline-item-title">
+          <p class="item-kind">{{ kindLabels[item.kind] }}<template v-if="item.flight"> · {{ directionLabels[item.flight.direction] }}</template></p>
+          <h4>{{ item.title }}</h4>
         </div>
         <div v-if="item.flight" class="timeline-flight">
           <p class="timeline-flight-label">{{ [item.flight.number, item.flight.airline].filter(Boolean).join(' · ') }}</p>

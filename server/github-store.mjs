@@ -10,12 +10,6 @@ function githubFailure(action, status) {
   return new Error(`GitHub ${action} failed (HTTP ${status}).`);
 }
 
-function versionConflict() {
-  return Object.assign(new Error('The expected GitHub blob has changed.'), {
-    status: 409, code: 'version_conflict',
-  });
-}
-
 function installationJwt(appId, key) {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
   const now = Math.floor(Date.now() / 1000);
@@ -68,7 +62,7 @@ export function createGitHubStore({ owner, repo, branch, path, appId, installati
 
     const response = await githubRequest(tokenUrl, 'POST', installationJwt(appId, key), {
       repositories: [repo],
-      permissions: { contents: 'write' },
+      permissions: { contents: 'read' },
     });
     if (!response.ok) {
       await response.body?.cancel();
@@ -83,19 +77,19 @@ export function createGitHubStore({ owner, repo, branch, path, appId, installati
     return (cachedToken = { token, expiresAt });
   }
 
-  async function contentsRequest(url, method, body) {
+  async function contentsRequest() {
     const credential = await installationToken();
-    const response = await githubRequest(url, method, credential.token, body);
+    const response = await githubRequest(readUrl.href, 'GET', credential.token);
     if (response.status !== 401) return response;
 
     await response.body?.cancel();
     if (cachedToken === credential) cachedToken = undefined;
     const refreshed = await installationToken();
-    return githubRequest(url, method, refreshed.token, body);
+    return githubRequest(readUrl.href, 'GET', refreshed.token);
   }
 
   async function read() {
-    const response = await contentsRequest(readUrl.href, 'GET');
+    const response = await contentsRequest();
     if (!response.ok) {
       await response.body?.cancel();
       throw githubFailure('trip read', response.status);
@@ -111,33 +105,8 @@ export function createGitHubStore({ owner, repo, branch, path, appId, installati
       throw new Error('Invalid GitHub trip file content.');
     }
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return { trip: validateTrip(JSON.parse(text)), version: sha };
+    return validateTrip(JSON.parse(text));
   }
 
-  async function save(trip, expectedVersion) {
-    if (!isBlobSha(expectedVersion)) throw new TypeError('Expected a GitHub blob SHA.');
-
-    const validated = validateTrip(trip);
-    const bytes = Buffer.from(`${JSON.stringify(validated, null, 2)}\n`, 'utf8');
-    if (bytes.length > maxFileBytes) throw new Error('The trip exceeds GitHub’s 1 MiB content limit for this store.');
-    const response = await contentsRequest(fileUrl, 'PUT', {
-      message: 'Update trip itinerary',
-      content: bytes.toString('base64'),
-      sha: expectedVersion,
-      branch,
-    });
-    if (response.status !== 200) {
-      await response.body?.cancel();
-      if (response.status === 409 || (response.status === 422 && (await read()).version !== expectedVersion)) {
-        throw versionConflict();
-      }
-      throw githubFailure('trip update', response.status);
-    }
-
-    const { content } = await response.json();
-    if (!isBlobSha(content?.sha)) throw new Error('Invalid GitHub trip update response.');
-    return { trip: validated, version: content.sha };
-  }
-
-  return { read, save };
+  return { read };
 }

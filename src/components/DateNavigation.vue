@@ -1,12 +1,10 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { ref, watch } from 'vue'
 import { formatDate, formatWeekday } from '../trip.mjs'
 
 const props = defineProps({ dates: { type: Array, required: true }, selected: String })
 const emit = defineEmits(['select'])
 const strip = ref(null)
-const index = computed(() => props.dates.indexOf(props.selected))
 
 watch(() => props.selected, () => {
   const rail = strip.value
@@ -34,14 +32,6 @@ watch(() => props.selected, () => {
       >
         <span>{{ formatWeekday(date) }}</span>
         <time :datetime="date">{{ formatDate(date) }}</time>
-      </button>
-    </div>
-    <div v-if="dates.length > 1" class="date-controls">
-      <button class="icon-button" type="button" aria-label="前一天" :disabled="index <= 0" @click="emit('select', dates[index - 1])">
-        <ChevronLeft :size="19" :stroke-width="1.65" aria-hidden="true" />
-      </button>
-      <button class="icon-button" type="button" aria-label="後一天" :disabled="index >= dates.length - 1" @click="emit('select', dates[index + 1])">
-        <ChevronRight :size="19" :stroke-width="1.65" aria-hidden="true" />
       </button>
     </div>
   </nav>

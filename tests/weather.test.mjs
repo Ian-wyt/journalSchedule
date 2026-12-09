@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createTokyoWeather } from '../server/weather.mjs';
+import { createTokyoWeather } from '../shared/weather.mjs';
 
 const start = Date.parse('2026-05-01T15:30:00Z');
 const forecast = {

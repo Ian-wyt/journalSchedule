@@ -10,11 +10,7 @@ function apiFor(env) {
     appId: env.TRIP_GITHUB_APP_ID, installationId: env.TRIP_GITHUB_INSTALLATION_ID,
     privateKey: env.TRIP_GITHUB_PRIVATE_KEY,
   });
-  if (!env.LOGIN_LIMITER) throw new Error('No production login limiter.');
-  const api = createApi({
-    store, accountsJson: env.TRIP_ACCOUNTS, sessionSecret: env.TRIP_SESSION_SECRET,
-    rateLimit: async (key) => (await env.LOGIN_LIMITER.limit({ key })).success,
-  });
+  const api = createApi({ store });
   handlers.set(env, api);
   return api;
 }

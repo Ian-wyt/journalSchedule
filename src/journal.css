@@ -1,61 +1,5 @@
 .journal-shell { padding-block: clamp(1.25rem, 4vw, 2.6rem) clamp(2rem, 6vw, 5rem); }
 
-.journal-hero {
-  position: relative;
-  display: grid;
-  isolation: isolate;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: linear-gradient(110deg, var(--surface) 22%, var(--oat));
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-}
-
-.journal-hero .cover-art {
-  z-index: -1;
-  inset-inline-start: 42%;
-  mask-image: linear-gradient(to right, transparent, #000 46%);
-}
-
-.hero-copy {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  min-width: 0;
-  padding: clamp(1.55rem, 5vw, 4rem);
-}
-
-.hero-eyebrow span { width: 1.5rem; border-top: 1px solid currentColor; }
-
-.hero-copy h1 {
-  margin-top: .75rem;
-  font: 500 clamp(1.85rem, 5.15vw, 4.3rem)/1.23 var(--serif);
-  letter-spacing: .035em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-
-.hero-copy h1 span { white-space: nowrap; }
-
-.hero-dates {
-  display: flex;
-  align-items: flex-start;
-  gap: .625rem;
-  margin-top: clamp(.875rem, 3vw, 1.45rem);
-  padding: .51rem .8rem;
-  border: 1px solid var(--line);
-  border-radius: 99rem;
-  background: rgb(255 252 247 / 67%);
-  color: var(--muted);
-  font-size: .875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-dates svg { flex-shrink: 0; margin-top: .15rem; }
-
-.itinerary { margin-top: clamp(1.6rem, 4vw, 3rem); }
-.itinerary, .flight-summary { scroll-margin-top: 1rem; }
-
 .itinerary-heading {
   display: flex;
   flex-wrap: wrap;
@@ -65,7 +9,7 @@
   margin-bottom: 1rem;
 }
 
-.itinerary-heading h2 { font: 500 clamp(1.75rem, 3vw, 2.375rem)/1.15 var(--serif); letter-spacing: .04em; }
+.itinerary-heading h2 { font: 500 clamp(1.75rem, 3vw, 2.375rem)/1.15 var(--font-family); letter-spacing: .04em; }
 .itinerary-length { color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 
 .date-navigation {
@@ -113,9 +57,6 @@
 .date-button[aria-pressed="true"] { border-color: var(--blue-line); background: var(--blue); color: var(--blue-ink); }
 .date-button[aria-pressed="true"] time { color: var(--blue-dark); }
 .date-button:focus-visible { outline-offset: -2px; }
-.date-controls { display: flex; align-items: center; padding-inline-start: .125rem; border-inline-start: 1px solid var(--line); }
-
-.journal-columns { display: grid; align-items: start; gap: 1.25rem; }
 .day-panel {
   min-width: 0;
   border: 1px solid var(--line);
@@ -125,17 +66,11 @@
 }
 
 .day-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem 1rem;
   padding: clamp(.875rem, 3vw, 1.75rem);
 }
 
 .day-weekday { margin-bottom: .125rem; color: var(--blue-ink); font-size: .8125rem; letter-spacing: .08em; }
-.day-heading h3 { font: 500 clamp(1.5rem, 4vw, 2.125rem)/1.2 var(--serif); }
-.add-button { color: var(--blue-ink); }
+.day-heading h3 { font: 500 clamp(1.5rem, 4vw, 2.125rem)/1.2 var(--font-family); }
 .day-weather {
   position: relative;
   display: grid;
@@ -161,16 +96,23 @@
   border-radius: 50%;
   background: rgb(255 252 247 / 73%);
 }
-.weather-overview h4 { font: 650 .875rem/1.4 var(--serif); }
+.weather-overview h4 { font: 650 .875rem/1.4 var(--font-family); }
 .weather-overview p { margin-top: .125rem; color: var(--blue-ink); font-size: .8125rem; }
 .weather-metrics { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: space-between; gap: .45rem .75rem; margin: 0; }
 .weather-metrics dt { color: var(--blue-ink); font-size: .6875rem; }
 .weather-metrics dd { margin: .1rem 0 0; font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .weather-source { justify-self: end; font-size: .6875rem; color: var(--muted); text-underline-offset: .2em; }
 .weather-retry { min-height: 2.25rem; background: var(--surface); }
-.day-empty, .save-status p { padding: 1rem clamp(.875rem, 3vw, 1.75rem); color: var(--muted); font-size: .9375rem; }
+.day-empty { padding: 1rem clamp(.875rem, 3vw, 1.75rem); color: var(--muted); font-size: .9375rem; }
 .day-empty { min-height: 6rem; }
-.save-status p { padding-block: .5rem; background: var(--blue); color: var(--blue-dark); }
+
+.checklist-items { padding: 0 clamp(.875rem, 3vw, 1.75rem); list-style: none; }
+.checklist-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .875rem; }
+.checklist-item + .checklist-item { border-top: 1px solid var(--line); }
+.checklist-text { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .75rem; min-width: 0; }
+.checklist-text h3 { font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.checklist-status { display: inline-flex; flex: none; align-items: center; gap: .25rem; padding: .125rem .5rem; border-radius: 99rem; background: var(--danger-bg); color: var(--danger); font-size: .75rem; }
+.checklist-done { background: var(--blue); color: var(--blue-dark); }
 
 .timeline { padding: .25rem clamp(.875rem, 3vw, 1.75rem); list-style: none; }
 
@@ -221,12 +163,8 @@
 .timeline-marker-flight { border-color: var(--blue-line); background: var(--blue); color: var(--blue-ink); }
 .timeline-body { grid-column: 2; min-width: 0; padding-bottom: 1.125rem; border-bottom: 1px solid var(--line); }
 .timeline-row:last-child .timeline-body { border-bottom: 0; }
-.timeline-item-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .25rem .5rem; }
-.timeline-item-title { flex: 1 1 6rem; min-width: 0; }
 .item-kind { color: var(--muted); font-size: .75rem; letter-spacing: .06em; }
-.timeline-item-title h4 { font: 600 clamp(1.125rem, 2.5vw, 1.375rem)/1.4 var(--serif); overflow-wrap: anywhere; }
-.item-actions { display: flex; margin-block: -.25rem; }
-.item-actions .delete-icon:hover { background: var(--danger-bg); color: var(--danger); }
+.timeline-item-title h4 { font: 600 clamp(1.125rem, 2.5vw, 1.375rem)/1.4 var(--font-family); overflow-wrap: anywhere; }
 
 .item-place {
   display: flex;
@@ -268,7 +206,7 @@
 }
 
 .flight-summary-heading { display: flex; align-items: center; gap: .625rem; padding-bottom: .875rem; }
-.flight-summary-heading h2 { font: 600 1.25rem/1.25 var(--serif); letter-spacing: .05em; }
+.flight-summary-heading h2 { font: 600 1.25rem/1.25 var(--font-family); letter-spacing: .05em; }
 .flight-list { padding: 0; list-style: none; }
 .flight-empty, .flight-entry { padding-block: .875rem; border-top: 1px solid var(--blue-line); }
 .flight-entry:last-child { padding-bottom: .25rem; }
@@ -276,7 +214,7 @@
 .flight-entry-label, .flight-direction { display: flex; align-items: center; gap: .375rem; }
 .flight-entry-label { justify-content: space-between; font-size: .75rem; }
 .flight-direction { font-weight: 600; letter-spacing: .08em; }
-.flight-entry h3 { margin-top: .5rem; font: 500 1.625rem/1.2 var(--serif); overflow-wrap: anywhere; }
+.flight-entry h3 { margin-top: .5rem; font: 500 1.625rem/1.2 var(--font-family); overflow-wrap: anywhere; }
 .flight-airline { margin-top: .125rem; font-size: .8125rem; overflow-wrap: anywhere; }
 
 .flight-route {
@@ -290,7 +228,7 @@
 .flight-route .flight-arrow { margin-top: 1.375rem; color: var(--blue-ink); }
 .flight-endpoint { display: grid; align-content: start; gap: .125rem; overflow-wrap: anywhere; }
 .flight-endpoint-label, .flight-terminal { color: var(--blue-ink); font-size: .75rem; }
-.flight-clock { font: 500 clamp(1rem, 3vw, 1.4375rem)/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+.flight-clock { font: 500 clamp(1rem, 3vw, 1.4375rem)/1.2 var(--font-family); font-variant-numeric: tabular-nums; }
 
 .timeline-flight {
   margin-top: .75rem;
@@ -305,12 +243,10 @@
 .timeline-flight .flight-route { margin-top: .5rem; }
 
 @media (min-width: 42rem) {
-  .journal-hero { min-height: clamp(13.5rem, 23vw, 19rem); }
   .weather-metrics { flex: 0 1 auto; gap: min(2vw, 1.75rem); }
   .date-navigation { gap: .75rem; margin-bottom: 1.5rem; }
   .date-strip { gap: .625rem; }
   .date-button { min-width: 6rem; padding-inline: .8125rem; }
-  .date-controls { gap: .25rem; padding-inline-start: .5rem; }
   .timeline-row {
     --marker: 2.5rem;
     --column-gap: .875rem;
@@ -324,5 +260,6 @@
 }
 
 @media (min-width: 58rem) {
-  .journal-columns { grid-template-columns: minmax(0, 1fr) minmax(17rem, .44fr); gap: clamp(1.25rem, 3vw, 2rem); }
+  .flight-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .flight-entry, .flight-entry:last-child { padding: 1rem; border: 1px solid var(--blue-line); border-radius: var(--radius-inset); background: var(--surface); }
 }

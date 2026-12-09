@@ -10,8 +10,5 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "ratelimits": [
-    { "name": "LOGIN_LIMITER", "namespace_id": "44631", "simple": { "limit": 8, "period": 60 } }
-  ],
   "preview_urls": false
 }

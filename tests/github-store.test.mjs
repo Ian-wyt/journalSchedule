@@ -19,9 +19,9 @@ const trip = {
     { id: 'sample-walk', date: '2026-05-02', kind: 'activity', title: 'Example walk' },
   ],
 };
-const versions = ['a'.repeat(40), 'b'.repeat(40), 'c'.repeat(40)];
+const version = 'a'.repeat(40);
 
-function file(version = versions[0], value = trip) {
+function file(value = trip) {
   return Response.json({
     type: 'file', encoding: 'base64', sha: version,
     content: Buffer.from(JSON.stringify(value), 'utf8').toString('base64').replace(/.{20}/g, '$&\n'),
@@ -51,14 +51,14 @@ function fixture(contentReply, overrides = {}) {
 
 test('reads fixed private repo content using an RS256 GitHub App and scoped installation token', async () => {
   const { store, calls } = fixture(() => file());
-  assert.deepEqual(await store.read(), { trip, version: versions[0] });
-  assert.deepEqual(await store.read(), { trip, version: versions[0] });
+  assert.deepEqual(await store.read(), trip);
+  assert.deepEqual(await store.read(), trip);
   assert.equal(calls.length, 3);
 
   const [mint, ...reads] = calls;
   assert.equal(mint.url.origin, 'https://api.github.com');
   assert.equal(mint.method, 'POST');
-  assert.deepEqual(mint.body, { repositories: [config.repo], permissions: { contents: 'write' } });
+  assert.deepEqual(mint.body, { repositories: [config.repo], permissions: { contents: 'read' } });
   const jwt = mint.headers.get('authorization').replace(/^Bearer /, '');
   const [header, payload, signature] = jwt.split('.');
   const jwtHeader = JSON.parse(Buffer.from(header, 'base64url'));
@@ -80,77 +80,6 @@ test('reads fixed private repo content using an RS256 GitHub App and scoped inst
   assert.equal(mint.redirect, 'manual');
 });
 
-test('a save PUT uses the expected blob SHA and branch, and returns the new blob SHA', async () => {
-  const updated = { ...trip, title: '更新示範' };
-  const { store, calls } = fixture(({ method }) => {
-    if (method === 'GET') return file();
-    return Response.json({ content: { sha: versions[1] }, commit: { sha: versions[2] } });
-  });
-
-  const { version } = await store.read();
-  assert.deepEqual(await store.save(updated, version), { trip: updated, version: versions[1] });
-  const [,, write] = calls;
-  assert.equal(write.method, 'PUT');
-  assert.equal(write.url.pathname, calls[1].url.pathname);
-  assert.equal(write.url.search, '');
-  assert.equal(write.body.sha, version);
-  assert.equal(write.body.branch, config.branch);
-  assert.equal(write.headers.get('authorization'), 'Bearer synthetic-installation-token-1');
-  assert.deepEqual(JSON.parse(Buffer.from(write.body.content, 'base64').toString('utf8')), updated);
-  assert.ok(write.body.message);
-
-  await assert.rejects(store.save(updated, undefined));
-  await assert.rejects(store.save(updated, 'bogus'));
-  assert.equal(calls.length, 3);
-});
-
-test('GitHub write conflicts preserve the current version without retrying the write', async () => {
-  const { store, calls } = fixture(({ method }) => {
-    if (method === 'GET') return file(versions[1]);
-    return Response.json({ message: 'private error fixture' }, { status: 409 });
-  });
-
-  await assert.rejects(store.save(trip, versions[0]), { status: 409, code: 'version_conflict' });
-  assert.equal(calls.filter(({ method }) => method === 'PUT').length, 1);
-  assert.equal((await store.read()).version, versions[1]);
-});
-
-test('only one writer can replace a blob with the same expected version', async () => {
-  let version = versions[0];
-  let saved = trip;
-  const { store } = fixture(({ method, body }) => {
-    if (method === 'GET') return file(version, saved);
-    if (body.sha !== version) return Response.json({}, { status: 409 });
-    version = versions[1];
-    saved = JSON.parse(Buffer.from(body.content, 'base64').toString('utf8'));
-    return Response.json({ content: { sha: version } });
-  });
-  const original = await store.read();
-  const results = await Promise.allSettled([
-    store.save({ ...trip, title: 'First tab' }, original.version),
-    store.save({ ...trip, title: 'Second tab' }, original.version),
-  ]);
-  const winners = results.filter(({ status }) => status === 'fulfilled');
-  assert.equal(winners.length, 1);
-  assert.deepEqual(await store.read(), winners[0].value);
-  assert.equal(results.find(({ status }) => status === 'rejected').reason.code, 'version_conflict');
-});
-
-test('a rejected write maps to conflict only when a 422 is accompanied by a changed blob', async () => {
-  for (const latest of [versions[0], versions[1]]) {
-    const { store, calls } = fixture(({ method }) => method === 'PUT'
-      ? Response.json({ message: 'private error fixture' }, { status: 422 })
-      : file(latest));
-
-    if (latest === versions[0]) {
-      await assert.rejects(store.save(trip, versions[0]), (error) => error.status !== 409);
-    } else {
-      await assert.rejects(store.save(trip, versions[0]), { status: 409, code: 'version_conflict' });
-    }
-    assert.deepEqual(calls.map(({ method }) => method), ['POST', 'PUT', 'GET']);
-  }
-});
-
 test('installation tokens refresh before expiry and once after a GitHub 401', async (t) => {
   let now = 1_800_000_000_000;
   t.mock.method(Date, 'now', () => now);
@@ -170,12 +99,6 @@ test('installation tokens refresh before expiry and once after a GitHub 401', as
   ]);
 });
 
-test('a lost write response leaves the result ambiguous and does not repeat the PUT', async () => {
-  const { store, calls } = fixture(() => { throw new Error('lost synthetic response'); });
-  await assert.rejects(store.save(trip, versions[0]));
-  assert.deepEqual(calls.map(({ method }) => method), ['POST', 'PUT']);
-});
-
 test('a redirect from the configured repository is rejected without a second request', async () => {
   const { store, calls } = fixture(() => Response.redirect('https://elsewhere.example.test'));
   await assert.rejects(store.read(), /HTTP 302/);
@@ -185,10 +108,10 @@ test('a redirect from the configured repository is rejected without a second req
 
 test('malformed GitHub reads are rejected and unsafe file targets are refused', async () => {
   for (const reply of [
-    () => Response.json({ type: 'dir', sha: versions[0] }),
+    () => Response.json({ type: 'dir', sha: version }),
     () => file('not-a-blob-sha'),
-    () => file(versions[0], { title: 'incomplete trip' }),
-    () => Response.json({ type: 'file', encoding: 'base64', sha: versions[0], content: 'not base64!' }),
+    () => file({ title: 'incomplete trip' }),
+    () => Response.json({ type: 'file', encoding: 'base64', sha: version, content: 'not base64!' }),
   ]) {
     await assert.rejects(fixture(reply).store.read());
   }

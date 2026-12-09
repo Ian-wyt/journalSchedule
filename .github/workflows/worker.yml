@@ -31,8 +31,6 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TRIP_ACCOUNTS: ${{ secrets.TRIP_ACCOUNTS }}
-          TRIP_SESSION_SECRET: ${{ secrets.TRIP_SESSION_SECRET }}
           TRIP_GITHUB_APP_ID: ${{ vars.TRIP_GITHUB_APP_ID }}
           TRIP_GITHUB_INSTALLATION_ID: ${{ vars.TRIP_GITHUB_INSTALLATION_ID }}
           TRIP_GITHUB_PRIVATE_KEY: ${{ secrets.TRIP_GITHUB_PRIVATE_KEY }}
