@@ -1,7 +1,10 @@
-import { createTokyoWeather } from '../shared/weather.mjs'
+import { createWeather } from '../shared/weather.mjs'
 
 const isPages = import.meta.env.MODE === 'pages'
-const readWeather = isPages ? createTokyoWeather() : () => request('/api/weather')
+const readWeather = isPages ? createWeather() : (location) => {
+  const url = location === 'tokyo' ? '/api/weather' : `/api/weather?${new URLSearchParams({ location })}`
+  return request(url)
+}
 
 async function request(url) {
   const response = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } })
@@ -15,8 +18,8 @@ export async function getTrip() {
   return trip
 }
 
-export async function getWeather() {
-  const data = await readWeather()
+export async function getWeather(location) {
+  const data = await readWeather(location)
   if (!Array.isArray(data?.days) || typeof data.today !== 'string') throw new Error('Invalid weather response')
   return data
 }

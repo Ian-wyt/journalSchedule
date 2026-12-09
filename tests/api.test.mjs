@@ -50,9 +50,16 @@ test('登入端點已移除，行程及天氣端點拒絕一切寫入', async ()
 });
 
 test('氣象可獨立讀取，供應商失敗時仍可查看行程', async () => {
+  const locations = [];
   let getForecast = async () => forecast;
-  const api = createApi({ store: { read: async () => trip }, getWeather: () => getForecast() });
+  const api = createApi({ store: { read: async () => trip }, getWeather: (location) => {
+    locations.push(location);
+    return getForecast();
+  } });
   assert.deepEqual(await (await request(api, '/api/weather')).json(), forecast);
+  assert.deepEqual(await (await request(api, '/api/weather?location=kawaguchiko')).json(), forecast);
+  assert.equal((await request(api, '/api/weather?location=unknown')).status, 400);
+  assert.deepEqual(locations, ['tokyo', 'kawaguchiko']);
   getForecast = async () => { throw new Error('upstream unavailable'); };
   const response = await request(api, '/api/weather');
   assert.equal(response.status, 502);

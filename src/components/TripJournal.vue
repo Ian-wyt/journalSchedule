@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
+import { forecastLocations } from '../../shared/weather.mjs'
 import { getTrip, getWeather } from '../api.mjs'
 import { formatDate, formatWeekday, tripDates } from '../trip.mjs'
 import DateNavigation from './DateNavigation.vue'
@@ -13,15 +14,23 @@ const trip = shallowRef(null)
 const selectedDate = ref('')
 const loadError = ref('')
 const loading = ref(false)
-const weather = shallowRef(null)
-const weatherPending = ref(false)
-const weatherFailed = ref(false)
+const weatherDestinations = {
+  '2026-12-16': 'kawaguchiko',
+  '2026-12-17': 'kawaguchiko',
+  '2026-12-18': 'kamakura',
+}
+const weather = reactive(Object.fromEntries(Object.keys(forecastLocations).map((location) => [location, {
+  forecast: null, pending: false, failed: false, checkedAt: -Infinity,
+}])))
 const weatherRefreshMs = 30 * 60_000
-let weatherCheckedAt = -Infinity
 let weatherTimer
 let active = true
 
 const dates = computed(() => trip.value ? tripDates(trip.value.startDate, trip.value.endDate) : [])
+const weatherLocations = computed(() => {
+  const destination = weatherDestinations[selectedDate.value]
+  return destination ? ['tokyo', destination] : ['tokyo']
+})
 const items = computed(() => trip.value?.items.filter((item) => item.date === selectedDate.value) ?? [])
 const flights = computed(() => trip.value?.items.filter((item) => item.kind === 'flight') ?? [])
 
@@ -41,24 +50,28 @@ async function load() {
   }
 }
 
-async function loadWeather() {
-  if (weatherPending.value) return
-  weatherCheckedAt = Date.now()
-  weatherPending.value = true
-  weatherFailed.value = false
+async function loadWeather(location) {
+  const state = weather[location]
+  if (state.pending) return
+  state.checkedAt = Date.now()
+  state.pending = true
+  state.failed = false
   try {
-    const result = await getWeather()
+    const result = await getWeather(location)
     if (!active) return
-    weather.value = result
+    state.forecast = result
   } catch {
-    if (active) weatherFailed.value = true
+    if (active) state.failed = true
   } finally {
-    if (active) weatherPending.value = false
+    if (active) state.pending = false
   }
 }
 
 function refreshWeatherIfDue() {
-  if (props.section === 'itinerary' && selectedDate.value && Date.now() - weatherCheckedAt >= weatherRefreshMs) void loadWeather()
+  if (props.section !== 'itinerary' || !selectedDate.value) return
+  for (const location of weatherLocations.value) {
+    if (Date.now() - weather[location].checkedAt >= weatherRefreshMs) void loadWeather(location)
+  }
 }
 
 function refreshVisibleWeather() {
@@ -93,7 +106,17 @@ onScopeDispose(() => {
             <p class="day-weekday">{{ formatWeekday(selectedDate) }}</p>
             <h3 id="day-title"><time :datetime="selectedDate">{{ formatDate(selectedDate) }}</time></h3>
           </div>
-          <DayWeather :date="selectedDate" :weather="weather" :pending="weatherPending" :failed="weatherFailed" @retry="loadWeather" />
+          <DayWeather
+            v-for="location in weatherLocations"
+            :key="location"
+            :location="location"
+            :name="forecastLocations[location].name"
+            :date="selectedDate"
+            :weather="weather[location].forecast"
+            :pending="weather[location].pending"
+            :failed="weather[location].failed"
+            @retry="loadWeather(location)"
+          />
           <DayTimeline :items="items" />
         </section>
       </section>

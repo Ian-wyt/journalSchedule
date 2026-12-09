@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun } from 'lucide-vue-next'
 
-const props = defineProps({ date: String, weather: Object, pending: Boolean, failed: Boolean })
+const props = defineProps({ location: String, name: String, date: String, weather: Object, pending: Boolean, failed: Boolean })
 const emit = defineEmits(['retry'])
+const titleId = computed(() => `weather-title-${props.location}`)
 const daily = computed(() => props.weather?.days.find(({ date }) => date === props.date))
 const past = computed(() => !!props.weather && props.date < props.weather.today)
 
@@ -21,14 +22,14 @@ const formatChance = (value) => Number.isFinite(value) ? `${Math.round(value)}%`
 </script>
 
 <template>
-  <section class="day-weather" aria-labelledby="weather-title" :aria-busy="pending">
+  <section class="day-weather" :aria-labelledby="titleId" :aria-busy="pending">
     <div class="weather-body" aria-live="polite" aria-atomic="true">
       <div class="weather-overview">
         <span class="weather-icon" aria-hidden="true">
           <component :is="condition[1]" :size="23" :stroke-width="1.45" />
         </span>
         <div>
-          <h4 id="weather-title">東京氣象</h4>
+          <h4 :id="titleId">{{ name }}氣象</h4>
           <p v-if="pending">正在取得預報…</p>
           <p v-else-if="failed">暫時無法取得預報</p>
           <p v-else-if="daily">{{ condition[0] }}</p>

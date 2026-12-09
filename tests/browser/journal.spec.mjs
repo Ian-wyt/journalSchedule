@@ -69,6 +69,38 @@ test('每日天氣跟著日期切換，預報未發布的日期保留行程', as
   await expect(page.getByText('買明信片', { exact: true })).toBeVisible();
 });
 
+test('指定日期顯示目的地預報，目的地讀取失敗時仍顯示東京預報', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/trip', async (route) => {
+    const { trip } = await (await route.fetch()).json();
+    await route.fulfill({ json: { trip: { ...trip, startDate: '2026-12-16', endDate: '2026-12-19', items: [] } } });
+  });
+  const today = '2026-12-16';
+  await page.route('**/api/weather', (route) => route.fulfill({ json: {
+    today, days: [{ date: today, code: 0, high: 13, low: 5, rainChance: 0 }],
+  } }));
+  await page.route('**/api/weather?location=kawaguchiko', (route) => route.fulfill({ json: {
+    today, days: [today, '2026-12-17'].map((date) => ({ date, code: 71, high: 4, low: -3, rainChance: 80 })),
+  } }));
+  await page.route('**/api/weather?location=kamakura', (route) => route.fulfill({ status: 502 }));
+  await openJournal(page);
+
+  const tokyo = page.getByRole('region', { name: '東京氣象' });
+  const lake = page.getByRole('region', { name: '河口湖氣象' });
+  const kamakura = page.getByRole('region', { name: '鎌倉氣象' });
+  await expect(tokyo.getByText('晴朗')).toBeVisible();
+  await expect(lake.getByText('降雪')).toBeVisible();
+  await page.getByRole('button', { name: /12月17日/ }).click();
+  await expect(lake.getByText('-3°C')).toBeVisible();
+  await page.getByRole('button', { name: /12月18日/ }).click();
+  await expect(lake).toHaveCount(0);
+  await expect(kamakura.getByText('暫時無法取得預報')).toBeVisible();
+  await expect(tokyo.getByText('預報尚未發布')).toBeVisible();
+  await page.getByRole('button', { name: /12月19日/ }).click();
+  await expect(page.locator('.day-weather')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test('頁面持續開啟時，進入預報範圍的日期會自動更新', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-04-16T23:50:00+09:00') });
   let attempts = 0;
