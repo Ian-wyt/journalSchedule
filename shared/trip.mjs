@@ -1,5 +1,5 @@
 export const itemKinds = ['activity', 'meal', 'transit', 'stay', 'shopping', 'flight'];
-const itemFields = ['id', 'date', 'kind', 'title', 'time', 'place', 'notes', 'status', 'options', 'flight'];
+const itemFields = ['id', 'date', 'kind', 'title', 'time', 'place', 'notes', 'status', 'options', 'flight', 'mapUrl'];
 const textLimits = { title: 150, place: 200, notes: 2500 };
 const itemIdPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 const initialChecklist = [
@@ -23,6 +23,19 @@ function invalid(message, status = 400, code = 'invalid_trip') {
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value, limit) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
 const isTime = (value) => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+function isMapUrl(value) {
+  if (!isText(value, 2048)) return false;
+  const url = URL.parse(value);
+  if (!url || url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+  if (['maps.app.goo.gl', 'maps.google.com'].includes(url.hostname)) return true;
+  return ['google.com', 'www.google.com', 'goo.gl'].includes(url.hostname) && /^\/maps(?:\/|$)/.test(url.pathname);
+}
+
+function isTripOption(option) {
+  return isText(option, 200) || (isObject(option) && Object.keys(option).every((key) => ['title', 'mapUrl'].includes(key)) &&
+    isText(option.title, 200) && isMapUrl(option.mapUrl));
+}
 
 export function isDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -50,8 +63,9 @@ function validateItem(item, trip) {
     if (item[key] !== undefined && !isText(item[key], textLimits[key])) invalid('地點或備註超出長度限制。');
   }
   if (item.status !== undefined && !['reservation-required', 'optional'].includes(item.status)) invalid('行程狀態無效。');
+  if (item.mapUrl !== undefined && !isMapUrl(item.mapUrl)) invalid('請提供有效的 Google 地圖連結。');
   if (item.options !== undefined && (!Array.isArray(item.options) || item.options.length > 20 ||
-      !item.options.every((option) => isText(option, 200)))) invalid('請輸入有效的備選項目。');
+      !item.options.every(isTripOption))) invalid('請輸入有效的備選項目。');
   if (item.kind === 'flight') validateFlight(item.flight);
   else if (item.flight !== undefined) invalid('一般行程不可包含航班資料。');
 }

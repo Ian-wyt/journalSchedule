@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateTrip } from '../shared/trip.mjs';
+import { displayTrip, validateTrip } from '../shared/trip.mjs';
 
 const sample = {
   schemaVersion: 1, title: '示範旅行', startDate: '2026-05-02', endDate: '2026-05-04',
@@ -12,4 +12,28 @@ const sample = {
 
 test('format checks reject impossible calendar dates', () => {
   assert.throws(() => validateTrip({ ...sample, startDate: '2026-04-31' }), { status: 400 });
+});
+
+test('the published itinerary preserves Google Maps links for items and their options', () => {
+  const item = {
+    ...sample.items[1],
+    mapUrl: 'https://maps.app.goo.gl/example',
+    options: ['一般選項', { title: '分店', mapUrl: 'https://www.google.com/maps/search/?api=1&query=example' }],
+  };
+  assert.deepEqual(displayTrip({ ...sample, items: [item] }).items, [item]);
+});
+
+test('map links reject other sites, non-HTTPS URLs, and non-map Google URLs', () => {
+  for (const mapUrl of [
+    'javascript:alert(1)',
+    'http://maps.app.goo.gl/example',
+    'https://maps.app.goo.gl.example.com/location',
+    'https://user:password@maps.app.goo.gl/example',
+    'https://www.google.com/url?q=https://example.com',
+  ]) {
+    const item = sample.items[1];
+    assert.throws(() => validateTrip({ ...sample, items: [{ ...item, mapUrl }] }), { status: 400 });
+    const options = [{ title: '分店', mapUrl }];
+    assert.throws(() => validateTrip({ ...sample, items: [{ ...item, options }] }), { status: 400 });
+  }
 });

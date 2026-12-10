@@ -49,6 +49,37 @@ test('手機及平板能操作日期導航並讀取長備註', async ({ page }) 
   }
 });
 
+test('行程與個別備選地點的圖釘會開啟各自的 Google 地圖', async ({ page, context }) => {
+  const parkMap = 'https://maps.app.goo.gl/park-example';
+  const marketMap = 'https://maps.app.goo.gl/market-example';
+  await context.route('https://maps.app.goo.gl/**', (route) => route.fulfill({ body: 'Google Maps test' }));
+  await page.route('**/api/trip', async (route) => {
+    const { trip } = await (await route.fetch()).json();
+    const items = trip.items.map((item) => {
+      if (item.title === '車站散步') return { ...item, mapUrl: parkMap };
+      if (item.title === '午餐') return { ...item, options: ['河畔食堂', { title: '市場亭', mapUrl: marketMap }] };
+      return item;
+    });
+    await route.fulfill({ json: { trip: { ...trip, items } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openJournal(page);
+
+  for (const [title, url, day] of [['車站散步', parkMap, '5月2日'], ['市場亭', marketMap, '5月3日']]) {
+    await page.getByRole('button', { name: new RegExp(day) }).click();
+    const link = page.getByRole('link', { name: `在 Google 地圖開啟 ${title}`, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', url);
+    const popupPromise = page.waitForEvent('popup');
+    await link.click();
+    const popup = await popupPromise;
+    await expect(popup).toHaveURL(url);
+    await popup.close();
+  }
+  await expect(page.getByText('河畔食堂', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /在 Google 地圖開啟/ })).toHaveCount(1);
+});
+
 test('每日天氣跟著日期切換，預報未發布的日期保留行程', async ({ page }) => {
   const days = Array.from({ length: 16 }, (_, index) => ({
     date: new Date(Date.UTC(2026, 3, 18 + index)).toISOString().slice(0, 10),

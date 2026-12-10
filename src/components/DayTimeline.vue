@@ -3,6 +3,7 @@ import { BedDouble, Footprints, Plane, ShoppingBag, TrainFront, Utensils } from 
 import { directionLabels, kindLabels } from '../trip.mjs'
 import FlightRoute from './FlightRoute.vue'
 import ItemDetails from './ItemDetails.vue'
+import MapLink from './MapLink.vue'
 
 defineProps({ items: { type: Array, required: true } })
 
@@ -23,7 +24,10 @@ const itemTime = (item) => item.time || item.flight?.departure.time
       <div class="timeline-body">
         <div class="timeline-item-title">
           <p class="item-kind">{{ kindLabels[item.kind] }}<template v-if="item.flight"> · {{ directionLabels[item.flight.direction] }}</template></p>
-          <h4>{{ item.title }}</h4>
+          <div class="timeline-item-heading">
+            <h4>{{ item.title }}</h4>
+            <MapLink v-if="item.mapUrl" :title="item.title" :url="item.mapUrl" />
+          </div>
         </div>
         <div v-if="item.flight" class="timeline-flight">
           <p class="timeline-flight-label">{{ [item.flight.number, item.flight.airline].filter(Boolean).join(' · ') }}</p>
