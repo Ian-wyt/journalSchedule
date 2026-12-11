@@ -33,8 +33,9 @@ function isMapUrl(value) {
 }
 
 function isTripOption(option) {
-  return isText(option, 200) || (isObject(option) && Object.keys(option).every((key) => ['title', 'mapUrl'].includes(key)) &&
-    isText(option.title, 200) && isMapUrl(option.mapUrl));
+  return isText(option, 200) || (isObject(option) && Object.keys(option).every((key) => ['title', 'mapUrl', 'notes'].includes(key)) &&
+    isText(option.title, 200) && (option.mapUrl === undefined || isMapUrl(option.mapUrl)) &&
+    (option.notes === undefined || isText(option.notes, textLimits.notes)));
 }
 
 export function isDate(value) {
@@ -77,6 +78,18 @@ function normalizeChecklistItem(item) {
   return { id: item.id, title: item.title.trim(), completed: item.completed };
 }
 
+function validateSupplements(groups) {
+  if (!Array.isArray(groups) || groups.length > 20) invalid('補充資料格式有誤。');
+  const ids = new Set();
+  for (const group of groups) {
+    if (!isObject(group) || !Object.keys(group).every((key) => ['id', 'title', 'places'].includes(key)) ||
+        typeof group.id !== 'string' || !itemIdPattern.test(group.id) || ids.has(group.id) ||
+        !isText(group.title, textLimits.title) || !Array.isArray(group.places) || !group.places.length ||
+        group.places.length > 20 || !group.places.every(isTripOption)) invalid('補充分組格式有誤。');
+    ids.add(group.id);
+  }
+}
+
 export function validateTrip(trip) {
   if (!isObject(trip) || trip.schemaVersion !== 1 || !isText(trip.title, 100) || !isDate(trip.startDate) ||
       !isDate(trip.endDate) || trip.startDate > trip.endDate || !Array.isArray(trip.items) || trip.items.length > 1000) {
@@ -97,14 +110,16 @@ export function validateTrip(trip) {
       checklistIds.add(id);
     }
   }
+  if (trip.supplements !== undefined) validateSupplements(trip.supplements);
   return trip;
 }
 
 export function displayTrip(source) {
-  const { schemaVersion, title, startDate, endDate, items, checklist } = withDefaultChecklist(validateTrip(source));
+  const { schemaVersion, title, startDate, endDate, items, checklist, supplements } = withDefaultChecklist(validateTrip(source));
   const leg = ({ place, time, terminal }) => ({ place, time, terminal });
   return {
     schemaVersion, title, startDate, endDate, checklist,
+    ...(supplements === undefined ? {} : { supplements }),
     items: items.map((item) => {
       if (!item.flight) return item;
       const { direction, number, airline, departure, arrival } = item.flight;

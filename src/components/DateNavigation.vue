@@ -1,8 +1,8 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { formatDate, formatWeekday } from '../trip.mjs'
+import { formatDate, formatWeekday, supplementView } from '../trip.mjs'
 
-const props = defineProps({ dates: { type: Array, required: true }, selected: String })
+const props = defineProps({ dates: { type: Array, required: true }, selected: String, hasSupplements: Boolean })
 const emit = defineEmits(['select'])
 const strip = ref(null)
 
@@ -32,6 +32,10 @@ watch(() => props.selected, () => {
       >
         <span>{{ formatWeekday(date) }}</span>
         <time :datetime="date">{{ formatDate(date) }}</time>
+      </button>
+      <button v-if="hasSupplements" type="button" class="date-button" :aria-pressed="selected === supplementView"
+        aria-controls="day-itinerary" @click="emit('select', supplementView)">
+        <span class="date-button-label">補充</span>
       </button>
     </div>
   </nav>

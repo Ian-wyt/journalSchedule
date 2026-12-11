@@ -1,22 +1,29 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import TripJournal from './components/TripJournal.vue'
 
-const sections = [
+const hasChecklist = ref(false)
+const sections = computed(() => [
   { id: 'itinerary', label: '每日行程' },
   { id: 'flights', label: '航班摘要' },
-  { id: 'checklist', label: '備忘錄' },
-]
+  ...(hasChecklist.value ? [{ id: 'checklist', label: '備忘錄' }] : []),
+])
 const activeSection = ref('itinerary')
+
+function updateChecklistAvailability(available) {
+  hasChecklist.value = available
+  if (!available && activeSection.value === 'checklist') activeSection.value = 'itinerary'
+}
 
 function handleTabKey(event) {
   const key = event.key
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
   event.preventDefault()
-  const current = sections.findIndex(({ id }) => id === activeSection.value)
-  const target = key === 'Home' ? 0 : key === 'End' ? sections.length - 1
-    : (current + (key === 'ArrowLeft' ? -1 : 1) + sections.length) % sections.length
-  activeSection.value = sections[target].id
+  const tabs = sections.value
+  const current = tabs.findIndex(({ id }) => id === activeSection.value)
+  const target = key === 'Home' ? 0 : key === 'End' ? tabs.length - 1
+    : (current + (key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length
+  activeSection.value = tabs[target].id
   event.currentTarget.children[target]?.focus()
 }
 </script>
@@ -34,5 +41,5 @@ function handleTabKey(event) {
       </div>
     </div>
   </header>
-  <TripJournal :section="activeSection" />
+  <TripJournal :section="activeSection" @checklist-availability="updateChecklistAvailability" />
 </template>

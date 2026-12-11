@@ -57,7 +57,7 @@ test('行程與個別備選地點的圖釘會開啟各自的 Google 地圖', asy
     const { trip } = await (await route.fetch()).json();
     const items = trip.items.map((item) => {
       if (item.title === '車站散步') return { ...item, mapUrl: parkMap };
-      if (item.title === '午餐') return { ...item, options: ['河畔食堂', { title: '市場亭', mapUrl: marketMap }] };
+      if (item.title === '午餐') return { ...item, options: ['河畔食堂', { title: '市場亭', mapUrl: marketMap, notes: '這間比較順路' }] };
       return item;
     });
     await route.fulfill({ json: { trip: { ...trip, items } } });
@@ -77,7 +77,39 @@ test('行程與個別備選地點的圖釘會開啟各自的 Google 地圖', asy
     await popup.close();
   }
   await expect(page.getByText('河畔食堂', { exact: true })).toBeVisible();
+  await expect(page.getByText('這間比較順路', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /在 Google 地圖開啟/ })).toHaveCount(1);
+});
+
+test('最後一天後可切換到補充店家，空的行前清單會隱藏', async ({ page }) => {
+  const shopMap = 'https://maps.app.goo.gl/bookshop';
+  await page.route('**/api/trip', async (route) => {
+    const { trip } = await (await route.fetch()).json();
+    const supplements = [{ id: 'shinjuku', title: '新宿逛街', places: [{ title: '新宿書店', mapUrl: shopMap }] }];
+    await route.fulfill({ json: { trip: { ...trip, checklist: [], supplements } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openJournal(page);
+
+  const dates = page.getByRole('navigation', { name: '行程日期' }).getByRole('button');
+  await expect(dates.nth(2)).toHaveAccessibleName(/5月4日/);
+  await expect(dates.last()).toHaveAccessibleName('補充');
+  await expect(page.getByText('共 3 天')).toBeVisible();
+  await expect(page.getByRole('tab', { name: '備忘錄' })).toHaveCount(0);
+  await dates.last().click();
+  await expect(dates.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: '新宿逛街' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '在 Google 地圖開啟 新宿書店' })).toHaveAttribute('href', shopMap);
+  await expect(page.locator('.day-weather, .timeline')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await dates.nth(2).click();
+  await expect(page.getByText('買明信片', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '新宿逛街' })).toHaveCount(0);
+  const itinerary = page.getByRole('tab', { name: '每日行程' });
+  await itinerary.focus();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('tabpanel', { name: '航班摘要' })).toBeVisible();
 });
 
 test('每日天氣跟著日期切換，預報未發布的日期保留行程', async ({ page }) => {

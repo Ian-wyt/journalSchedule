@@ -37,3 +37,21 @@ test('map links reject other sites, non-HTTPS URLs, and non-map Google URLs', ()
     assert.throws(() => validateTrip({ ...sample, items: [{ ...item, options }] }), { status: 400 });
   }
 });
+
+test('publishes supplement groups and place notes, while older trips can omit them', () => {
+  const place = { title: '書店', notes: '在二樓', mapUrl: 'https://maps.app.goo.gl/bookshop' };
+  const supplements = [{ id: 'shopping', title: '購物', places: [place] }];
+  const item = { ...sample.items[1], options: [place] };
+  const trip = displayTrip({ ...sample, items: [item], supplements });
+  assert.deepEqual(trip.supplements, supplements);
+  assert.deepEqual(trip.items, [item]);
+  assert.equal(displayTrip(sample).supplements, undefined);
+});
+
+test('rejects invalid supplemental places and repeated groups', () => {
+  const group = { id: 'shopping', title: '購物', places: ['書店'] };
+  assert.throws(() => validateTrip({ ...sample, supplements: [group, group] }), { status: 400 });
+  assert.throws(() => validateTrip({ ...sample, supplements: [{ ...group, places: [] }] }), { status: 400 });
+  const places = [{ title: '書店', mapUrl: 'https://example.com/bookshop' }];
+  assert.throws(() => validateTrip({ ...sample, supplements: [{ ...group, places }] }), { status: 400 });
+});

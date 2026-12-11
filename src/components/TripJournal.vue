@@ -2,16 +2,18 @@
 import { computed, onMounted, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import { forecastLocations } from '../../shared/weather.mjs'
 import { getTrip, getWeather } from '../api.mjs'
-import { formatDate, formatWeekday, tripDates } from '../trip.mjs'
+import { formatDate, formatWeekday, supplementView, tripDates } from '../trip.mjs'
 import DateNavigation from './DateNavigation.vue'
 import ChecklistPanel from './ChecklistPanel.vue'
 import DayTimeline from './DayTimeline.vue'
 import DayWeather from './DayWeather.vue'
 import FlightSummary from './FlightSummary.vue'
+import PlaceList from './PlaceList.vue'
 
 const props = defineProps({ section: { type: String, required: true } })
+const emit = defineEmits(['checklist-availability'])
 const trip = shallowRef(null)
-const selectedDate = ref('')
+const selection = ref('')
 const loadError = ref('')
 const loading = ref(false)
 const weatherDestinations = {
@@ -27,6 +29,9 @@ let weatherTimer
 let active = true
 
 const dates = computed(() => trip.value ? tripDates(trip.value.startDate, trip.value.endDate) : [])
+const hasSupplements = computed(() => Boolean(trip.value?.supplements?.length))
+const showingSupplements = computed(() => selection.value === supplementView)
+const selectedDate = computed(() => showingSupplements.value ? '' : selection.value)
 const weatherLocations = computed(() => {
   const destination = weatherDestinations[selectedDate.value]
   return destination ? ['tokyo', destination] : ['tokyo']
@@ -42,7 +47,10 @@ async function load() {
     const result = await getTrip()
     if (!active) return
     trip.value = result
-    if (!dates.value.includes(selectedDate.value)) selectedDate.value = dates.value[0] ?? ''
+    emit('checklist-availability', Boolean(result.checklist?.length))
+    if (!(showingSupplements.value && hasSupplements.value) && !dates.value.includes(selection.value)) {
+      selection.value = dates.value[0] ?? ''
+    }
   } catch {
     if (active) loadError.value = '暫時無法讀取行程，請稍後重試。'
   } finally {
@@ -99,9 +107,20 @@ onScopeDispose(() => {
           <h2 id="itinerary-title">每日行程</h2>
           <span class="itinerary-length">共 {{ dates.length }} 天</span>
         </div>
-        <DateNavigation :dates="dates" :selected="selectedDate" @select="selectedDate = $event" />
+        <DateNavigation :dates="dates" :selected="selection" :has-supplements="hasSupplements" @select="selection = $event" />
 
-        <section v-if="selectedDate" id="day-itinerary" class="day-panel" aria-labelledby="day-title">
+        <section v-if="showingSupplements" id="day-itinerary" class="day-panel" aria-labelledby="day-title">
+          <div class="day-heading">
+            <h3 id="day-title">補充</h3>
+          </div>
+          <div class="supplement-groups">
+            <section v-for="group in trip.supplements" :key="group.id" class="supplement-group">
+              <h4>{{ group.title }}</h4>
+              <PlaceList :places="group.places" />
+            </section>
+          </div>
+        </section>
+        <section v-else-if="selectedDate" id="day-itinerary" class="day-panel" aria-labelledby="day-title">
           <div class="day-heading">
             <p class="day-weekday">{{ formatWeekday(selectedDate) }}</p>
             <h3 id="day-title"><time :datetime="selectedDate">{{ formatDate(selectedDate) }}</time></h3>
@@ -123,8 +142,9 @@ onScopeDispose(() => {
       <section v-show="section === 'flights'" id="panel-flights" role="tabpanel" aria-labelledby="tab-flights" tabindex="0">
         <FlightSummary :flights="flights" />
       </section>
-      <section v-show="section === 'checklist'" id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" tabindex="0">
-        <ChecklistPanel :items="trip.checklist ?? []" />
+      <section v-if="trip.checklist?.length" v-show="section === 'checklist'" id="panel-checklist"
+        role="tabpanel" aria-labelledby="tab-checklist" tabindex="0">
+        <ChecklistPanel :items="trip.checklist" />
       </section>
     </template>
 
